@@ -41,13 +41,13 @@ const GESTION_DE_USUARIOS = {
   modulo: 'users',
   vista: 'gestion-usuarios',
   ruta: '/admin/usuarios',
-  etiqueta: 'Gestión de Usuarios',
+  etiqueta: 'Gestión de Personal',
   icono: 'fa-people-line',
   elemento: <GestionUsuarios />,
 }
 
 const MENU_PROPIO = {
-  // El Owner hereda todo del Administrador; repite Gestión de Usuarios solo para aterrizar ahí.
+  // El Owner hereda del Administrador; ORDEN_POR_ROL decide qué módulos muestra.
   [ROLES.OWNER]: [GESTION_DE_USUARIOS],
 
   [ROLES.ADMIN]: [
@@ -71,7 +71,7 @@ const MENU_PROPIO = {
       modulo: 'products',
       vista: 'admin-menu',
       ruta: '/admin/menu',
-      etiqueta: 'Gestión de Menú',
+      etiqueta: 'Gestión del Menú',
       icono: 'fa-utensils',
       elemento: <Menu editable />,
     },
@@ -107,7 +107,7 @@ const MENU_PROPIO = {
       modulo: 'pqrs',
       vista: 'admin-pqrs',
       ruta: '/admin/pqrs',
-      etiqueta: 'Moderación de PQRS',
+      etiqueta: 'Gestión de PQRS',
       icono: 'fa-users-rectangle',
       // Sustituye a la PQRS del empleado EN SU SITIO: va dentro del bloque
       // heredado (Pedidos, Ventas, PQRS), no con las vistas propias del admin.
@@ -265,10 +265,38 @@ const componerMenuVisitante = () =>
     MENU_PROPIO[ROLES.CLIENT].filter((item) => !item.requiereCuenta)
   )
 
+/**
+ * ORDEN Y PERMISOS por rol, por `modulo`: un rol solo ve los módulos de su lista y en ese orden.
+ * El Owner podría hacer todo lo del Administrador, pero su menú se limita a sus funciones
+ * (no atiende pedidos ni ventas). La primera entrada es donde aterriza al iniciar sesión.
+ * "Información" no está aquí: es el botón del modal y lo coloca Layout.
+ */
+const ORDEN_POR_ROL = {
+  [ROLES.OWNER]: ['establecimiento', 'comments', 'users', 'indicators', 'pqrs'],
+  [ROLES.ADMIN]: [
+    'establecimiento',
+    'comments',
+    'users',
+    'recipes',
+    'supplies',
+    'products',
+    'orders',
+    'sales',
+    'indicators',
+    'pqrs',
+  ],
+  [ROLES.EMPLOYEE]: ['products', 'orders', 'sales', 'recipes', 'pqrs'],
+}
+
+const ordenarSegun = (rol, menu) =>
+  ORDEN_POR_ROL[rol]
+    .map((modulo) => menu.find((item) => item.modulo === modulo))
+    .filter(Boolean)
+
 export const MENU = {
-  [ROLES.OWNER]: componerMenu(ROLES.OWNER),
-  [ROLES.ADMIN]: componerMenu(ROLES.ADMIN),
-  [ROLES.EMPLOYEE]: componerMenu(ROLES.EMPLOYEE),
+  [ROLES.OWNER]: ordenarSegun(ROLES.OWNER, componerMenu(ROLES.OWNER)),
+  [ROLES.ADMIN]: ordenarSegun(ROLES.ADMIN, componerMenu(ROLES.ADMIN)),
+  [ROLES.EMPLOYEE]: ordenarSegun(ROLES.EMPLOYEE, componerMenu(ROLES.EMPLOYEE)),
   [ROLES.CLIENT]: componerMenu(ROLES.CLIENT),
   [ROLES.VISITOR]: componerMenuVisitante(),
 }

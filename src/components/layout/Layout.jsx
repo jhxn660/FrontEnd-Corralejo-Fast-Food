@@ -2,7 +2,7 @@ import { Fragment, Suspense, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 
 import { MENU } from '../../config/navegacion'
-import { ROLES, ROLES_VITRINA, TITULO_PANEL, tieneNivel } from '../../config/roles.config'
+import { ROLES, ROLES_VITRINA, TITULO_PANEL } from '../../config/roles.config'
 import { useAuth } from '../../context/AuthContext'
 import { useAvisos } from '../../context/AvisosContext'
 import logo from '../../assets/logo.png'
@@ -61,17 +61,15 @@ export default function Layout({ children }) {
 
   // "Información" es un botón más del menú. No navega: abre el modal
   // institucional. Su sitio depende del rol:
-  // - Admin y Owner: "Gestión de Información", justo después de Establecimiento.
-  // - Empleado: al final, detrás de sus pantallas de trabajo.
-  // - Visitante y Cliente: justo después de "Menú" (el tercero).
-  const esAdministracion = tieneNivel(rol, ROLES.ADMIN)
-  const informacionAlFinal = rol === ROLES.EMPLOYEE
-  const informacionTras = esAdministracion ? 'establecimiento' : 'products'
+  // - Owner: el primero, como "Gestión de Información".
+  // - Administrador, Empleado, Cliente y Visitante: el último.
+  const informacionPrimero = rol === ROLES.OWNER
+  const informacionAlFinal = !informacionPrimero
   const botonInformacion = (
     <li className="nav-item">
       <button type="button" className="nav-link" onClick={abrirInformacion}>
         <i className="fa-solid fa-circle-info me-2" />
-        {esAdministracion ? 'Gestión de Información' : 'Información'}
+        {informacionPrimero ? 'Gestión de Información' : 'Información'}
       </button>
     </li>
   )
@@ -79,7 +77,8 @@ export default function Layout({ children }) {
   // Capa 2 del control de acceso: solo se dibuja el menú del rol activo.
   const navegacion = (
     <ul className="nav nav-panel flex-column gap-1">
-      {opciones.map(({ vista, ruta, etiqueta, icono, modulo }) => (
+      {informacionPrimero && botonInformacion}
+      {opciones.map(({ vista, ruta, etiqueta, icono }) => (
         <Fragment key={vista}>
           <li className="nav-item">
             <NavLink
@@ -91,7 +90,6 @@ export default function Layout({ children }) {
               {etiqueta}
             </NavLink>
           </li>
-          {!informacionAlFinal && modulo === informacionTras && botonInformacion}
         </Fragment>
       ))}
       {informacionAlFinal && botonInformacion}
@@ -104,9 +102,11 @@ export default function Layout({ children }) {
         <img src={logo} alt="" width="34" height="34" className="object-fit-contain" />
         <h1 className="h5 text-white mb-0 me-auto">
           Corralejo <span className="text-brand">Fast Food</span>
-          <small className="d-block d-sm-inline text-secondary ms-sm-2 fs-6 text-capitalize">
-            {rol}
-          </small>
+          {rol !== ROLES.VISITOR && (
+            <small className="d-block d-sm-inline text-secondary ms-sm-2 fs-6 text-capitalize">
+              {rol}
+            </small>
+          )}
         </h1>
 
         <button

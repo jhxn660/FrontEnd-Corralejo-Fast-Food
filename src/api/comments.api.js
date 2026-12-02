@@ -8,7 +8,6 @@ export const commentsApi = {
   get: (id) => apiClient.get(`/comments/${id}`),
   create: (payload) => apiClient.post('/comments', payload),
   update: (id, payload) => apiClient.patch(`/comments/${id}`, payload),
-  remove: (id) => apiClient.delete(`/comments/${id}`),
   setStatus: (id, status) => apiClient.patch(`/comments/${id}/status`, { status }),
   /** "Me gusta" de quien inició sesión. Responde { _id, likes, likedByMe }; repetirlo no suma. */
   like: (id) => apiClient.post(`/comments/${id}/like`),

@@ -22,4 +22,17 @@ export const authApi = {
     guardarSesion(response)
     return response
   },
+
+  /** Con sesión. El backend cierra las demás sesiones y devuelve un token nuevo, que se guarda. */
+  changePassword: async (payload) => {
+    const response = await apiClient.patch('/auth/change-password', payload)
+    if (response.data?.token) guardarSesion(response)
+    return response
+  },
+
+  /** Sin sesión: pide el enlace de recuperación. Responde igual exista o no la cuenta. */
+  forgotPassword: (email) => apiClient.post('/auth/forgot-password', { email }),
+
+  /** Sin sesión: payload { password, confirmPassword } con el token del enlace del correo. */
+  resetPassword: (token, payload) => apiClient.post(`/auth/reset-password/${encodeURIComponent(token)}`, payload),
 }

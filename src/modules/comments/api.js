@@ -81,25 +81,24 @@ export const meGustaApi = {
 const aComentarioUi = (comentario) => ({
   id: comentario._id,
   texto: comentario.comentario ?? '',
-  nombre: comentario.usuario?.name ?? 'Visitante',
+  // Sin nombre en la cuenta queda null y se usa el correo, enmascarado (nombrePublico)
+  nombre: comentario.usuario?.name ?? null,
   usuario: comentario.usuario?.email ?? null,
   fecha: comentario.createdAt,
   // status = visible en el muro público
   visible: comentario.status !== false,
   qr: comentario.codigo ?? null,
   ticket: numeroTiquete(comentario.venta?.ticketId),
+  // Lo que se calificó: los productos del tiquete vinculado
+  productos: (comentario.venta?.detalles ?? []).map((d) => ({ producto: d.producto, cantidad: d.cantidad })),
   valoracion: valoracionDelComentario(comentario),
   likes: comentario.likes ?? 0,
 })
 
 export const moderacionApi = {
-  /** Solo los comentarios con texto: una puntuación sin texto no tiene nada que moderar. */
-  listarComentarios: async () =>
-    (await datos(commentsApi.list())).map(aComentarioUi).filter((c) => c.texto.trim() !== ''),
+  /** Todos los comentarios, también las valoraciones sin texto (solo estrellas). */
+  listarComentarios: async () => (await datos(commentsApi.list())).map(aComentarioUi),
 
   /** PATCH /comments/:id/status: true = se ve en el muro, false = oculto. */
   cambiarVisibilidad: (id, visible) => commentsApi.setStatus(id, visible),
-
-  /** Borra el comentario; sus "me gusta" viven dentro de él y se van con él. */
-  eliminarComentario: (id) => commentsApi.remove(id),
 }

@@ -71,6 +71,11 @@ export default function Login() {
             Registrarse
           </Link>
           <br />
+          ¿Olvidaste tu contraseña?{' '}
+          <Link to="/recuperar" className="align-baseline">
+            Recuperar contraseña
+          </Link>
+          <br />
           <Link to="/visitante/inicio" className="align-baseline">
             Continuar como visitante
           </Link>

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { useAuth } from '../../context/AuthContext'
 import { useAvisos } from '../../context/AvisosContext'
 import { usePeticion } from '../../hooks/usePeticion'
 import Estrellas from '../../components/ui/Estrellas'
@@ -17,9 +16,7 @@ const LARGO_MAXIMO = 300
  * `codigo` llega en la URL; el texto es opcional y pasa por la moderación del muro.
  */
 export default function CalificarPedido({ codigo }) {
-  const { usuario } = useAuth()
   const avisos = useAvisos()
-  const correo = usuario?.email ?? null
 
   // 'buscando' → 'listo' (ticket abierto) → 'registrada'; o 'error'.
   const [estado, setEstado] = useState(codigo ? 'buscando' : 'error')
@@ -35,7 +32,7 @@ export default function CalificarPedido({ codigo }) {
   )
 
   const { ejecutar: enviarValoracion, enviando } = usePeticion(
-    useCallback((datos) => valoracionesApi.registrar({ ...datos, correo }), [correo])
+    useCallback((datos) => valoracionesApi.registrar(datos), [])
   )
 
   const abrirTicket = useCallback(
@@ -86,7 +83,7 @@ export default function CalificarPedido({ codigo }) {
     avisos.exito(
       '¡Gracias por tu valoración!',
       contenido
-        ? `${valoracion}/10 para el ticket ${ticket.ticket}. Tu comentario saldrá en el muro cuando el restaurante lo apruebe.`
+        ? `${valoracion}/10 para el ticket ${ticket.ticket}. Tu comentario ya aparece en el muro de opiniones.`
         : `${valoracion}/10 para el ticket ${ticket.ticket}.`
     )
     setEstado('registrada')
@@ -133,7 +130,6 @@ export default function CalificarPedido({ codigo }) {
           <form onSubmit={registrar}>
             <span className="badge bg-secondary mb-3">
               Ticket {ticket.ticket}
-              {ticket.fecha ? ` · ${ticket.fecha} · ${ticket.hora}` : ''}
             </span>
 
             <label className="form-label fw-semibold d-block">
@@ -170,7 +166,6 @@ export default function CalificarPedido({ codigo }) {
                     texto.trim().length < LARGO_MINIMO ? ` · mínimo ${LARGO_MINIMO}` : ''
                   }`}
             </div>
-
 
             <div className="d-flex justify-content-end">
               <button className="btn btn-primary" type="submit" disabled={enviando}>
