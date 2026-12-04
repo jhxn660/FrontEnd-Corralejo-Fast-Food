@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 
 import { PERMISO } from '../../config/roles.config'
 import { useAuth } from '../../context/AuthContext'
@@ -57,7 +56,6 @@ const SIN_ITEMS = []
  * llamar al servicio → recargar los datos → avisar al usuario.
  */
 export default function Pedidos() {
-  const navegar = useNavigate()
   const avisos = useAvisos()
   const { puede } = useAuth()
   // Reabrir o eliminar un pedido FACTURADO borra su venta: en el backend eso es
@@ -173,7 +171,7 @@ export default function Pedidos() {
     )
   })
 
-  /** Marca el pedido como resuelto, genera su venta y lleva a Gestión de Ventas. */
+  /** Marca el pedido como resuelto y genera su venta. Se queda en Pedidos con ese pedido abierto. */
   const finalizarPedido = conError(async (pedido) => {
     if (!pedido?.items?.length) {
       // No es un fallo de red: es el empleado avisando de que falta algo, así
@@ -186,12 +184,13 @@ export default function Pedidos() {
     // Quien factura queda en la venta: el backend lo toma del token de la sesión
     const venta = await facturarPedido(pedido)
 
+    // Se sigue en esta pantalla: se recarga la lista y el pedido facturado queda seleccionado
+    setActivoId(pedido.id)
+    await recargar()
     avisos.exito(
       'Venta generada',
       `El pedido #${numeroDe(pedido)} se facturó por ${moneda(venta.total)}.`
     )
-    // Ventas abre directamente la venta recién creada.
-    navegar('/empleado/ventas', { state: { ventaReciente: venta.id } })
   })
 
   const cambiarEstado = (nuevoEstado) => {

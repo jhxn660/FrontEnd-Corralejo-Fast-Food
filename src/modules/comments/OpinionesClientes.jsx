@@ -131,138 +131,136 @@ export default function OpinionesClientes({ puedeComentar = false, ancla = 'muro
       </div>
 
       <div className="card-body">
-          <>
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-              <div className="btn-group btn-group-sm" role="group" aria-label="Filtrar opiniones">
-                {FILTROS.map(({ clave, etiqueta, icono }) => (
-                  <button
-                    key={clave}
-                    type="button"
-                    className={`btn ${filtro === clave ? 'btn-primary' : 'btn-outline-secondary'}`}
-                    aria-pressed={filtro === clave}
-                    onClick={() => setFiltro(clave)}
-                  >
-                    <i className={`fa-solid ${icono} me-2`} />
-                    {etiqueta}
-                  </button>
-                ))}
-              </div>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+          <div className="btn-group btn-group-sm" role="group" aria-label="Filtrar opiniones">
+            {FILTROS.map(({ clave, etiqueta, icono }) => (
+              <button
+                key={clave}
+                type="button"
+                className={`btn ${filtro === clave ? 'btn-primary' : 'btn-outline-secondary'}`}
+                aria-pressed={filtro === clave}
+                onClick={() => setFiltro(clave)}
+              >
+                <i className={`fa-solid ${icono} me-2`} />
+                {etiqueta}
+              </button>
+            ))}
+          </div>
 
-              {puedeComentar && (
-                <Link className="btn btn-primary btn-sm" to="/calificar">
-                  <i className="fa-solid fa-qrcode me-2" />
-                  Calificar mi pedido
-                </Link>
-              )}
-            </div>
+          {puedeComentar && (
+            <Link className="btn btn-primary btn-sm" to="/calificar">
+              <i className="fa-solid fa-qrcode me-2" />
+              Calificar mi pedido
+            </Link>
+          )}
+        </div>
 
-            <MensajeError texto={error} onReintentar={recargar} />
+        <MensajeError texto={error} onReintentar={recargar} />
 
-            {cargando && opiniones.length === 0 && <Cargando texto="Cargando opiniones…" />}
+        {cargando && opiniones.length === 0 && <Cargando texto="Cargando opiniones…" />}
 
-            {!cargando && filtradas.length === 0 && (
-              <Vacio texto="Todavía no hay opiniones aquí." icono="fa-comments" />
-            )}
+        {!cargando && filtradas.length === 0 && (
+          <Vacio texto="Todavía no hay opiniones aquí." icono="fa-comments" />
+        )}
 
-            <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
-              {visibles.map((opinion) => {
-                const { total = 0, mio = null } = meGusta.get(opinion.id) ?? {}
-                const autor = autorDe(opinion)
-                const productos = conDetalle ? (opinion.productos ?? []) : []
+        <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+          {visibles.map((opinion) => {
+            const { total = 0, mio = null } = meGusta.get(opinion.id) ?? {}
+            const autor = autorDe(opinion)
+            const productos = conDetalle ? (opinion.productos ?? []) : []
 
-                return (
-                  <div className="col" key={opinion.id}>
-                    <article className="card h-100 border-0 shadow-sm cinta-superior p-3 mb-0">
-                      <header className="d-flex align-items-center gap-2 mb-3">
-                        {autor.anonimo ? (
-                          <img
-                            className="icon-tile icon-tile-sm rounded-circle flex-shrink-0 object-fit-contain p-1"
-                            src={logo}
-                            alt=""
-                          />
-                        ) : (
-                          <span
-                            className="icon-tile icon-tile-sm d-flex align-items-center justify-content-center flex-shrink-0 rounded-circle fw-bold"
-                            aria-hidden="true"
-                          >
-                            {inicialesDe(autor.nombre)}
-                          </span>
-                        )}
-                        <strong className="small text-truncate min-width-0">{autor.nombre}</strong>
-                      </header>
+            return (
+              <div className="col" key={opinion.id}>
+                <article className="card h-100 border-0 shadow-sm cinta-superior p-3 mb-0">
+                  <header className="d-flex align-items-center gap-2 mb-3">
+                    {autor.anonimo ? (
+                      <img
+                        className="icon-tile icon-tile-sm rounded-circle flex-shrink-0 object-fit-contain p-1"
+                        src={logo}
+                        alt=""
+                      />
+                    ) : (
+                      <span
+                        className="icon-tile icon-tile-sm d-flex align-items-center justify-content-center flex-shrink-0 rounded-circle fw-bold"
+                        aria-hidden="true"
+                      >
+                        {inicialesDe(autor.nombre)}
+                      </span>
+                    )}
+                    <strong className="small text-truncate min-width-0">{autor.nombre}</strong>
+                  </header>
 
-                      <div className="flex-grow-1">
-                        <div className="mb-2">
-                          {opinion.valoracion > 0 ? (
-                            <span className="d-inline-flex align-items-center gap-2">
-                              <Estrellas valor={estrellasDe(opinion.valoracion)} />
-                              <strong className="small">
-                                {opinion.valoracion}/{VALORACION_MAXIMA}
-                              </strong>
-                            </span>
-                          ) : (
-                            <span className="small text-secondary">Sin valoración</span>
-                          )}
-                        </div>
-
-                        <time className="d-block small text-secondary mb-2" dateTime={opinion.fecha}>
-                          {fechaCorta(opinion.fecha)}
-                        </time>
-
-                        <p className="small mb-0">
-                          {opinion.texto ? (
-                            opinion.texto
-                          ) : (
-                            <span className="text-secondary fst-italic">Sin descripción.</span>
-                          )}
-                        </p>
-                      </div>
-
-                      {/* Solo el personal (PERMISO.VER_DETALLE_OPINIONES). */}
-                      {conDetalle && opinion.qr && (
-                        <p className="small text-secondary border-top mt-3 pt-3 mb-0">
-                          <i className="fa-solid fa-qrcode me-2" />
-                          <code>{opinion.qr}</code> · ticket {opinion.ticket} ·{' '}
-                          {opinion.usuario ?? 'sin cuenta'}
-                          <span className="d-block mt-1">
-                            {productos.map((item) => `${item.cantidad}× ${item.producto}`).join(' · ')}
-                          </span>
-                        </p>
-                      )}
-
-                      <footer className="d-flex align-items-center justify-content-end gap-2 border-top mt-3 pt-2">
-                        <span className="small text-secondary" aria-live="polite">
-                          {total} me gusta
+                  <div className="flex-grow-1">
+                    <div className="mb-2">
+                      {opinion.valoracion > 0 ? (
+                        <span className="d-inline-flex align-items-center gap-2">
+                          <Estrellas valor={estrellasDe(opinion.valoracion)} />
+                          <strong className="small">
+                            {opinion.valoracion}/{VALORACION_MAXIMA}
+                          </strong>
                         </span>
-                        <button
-                          className={`btn btn-sm btn-link p-0 ${mio ? 'text-danger' : 'text-secondary'}`}
-                          onClick={() => alternarMeGusta(opinion, Boolean(mio))}
-                          disabled={!puedeDarMeGusta || pendiente === opinion.id}
-                          aria-pressed={Boolean(mio)}
-                          title={motivoSinMeGusta}
-                          aria-label={
-                            mio
-                              ? `Quitar tu me gusta a ${autor.nombre}`
-                              : `Me gusta la opinión de ${autor.nombre}`
-                          }
-                        >
-                          <i className={`fa-${mio ? 'solid' : 'regular'} fa-heart fs-5`} />
-                        </button>
-                      </footer>
-                    </article>
-                  </div>
-                )
-              })}
-            </div>
+                      ) : (
+                        <span className="small text-secondary">Sin valoración</span>
+                      )}
+                    </div>
 
-            {filtradas.length > VISIBLES_AL_INICIO && (
-              <div className="text-center mt-4">
-                <button className="btn btn-outline-primary" onClick={() => setVerTodas(!verTodas)}>
-                  {verTodas ? 'Ver menos' : `Ver las ${filtradas.length} opiniones`}
-                </button>
+                    <time className="d-block small text-secondary mb-2" dateTime={opinion.fecha}>
+                      {fechaCorta(opinion.fecha)}
+                    </time>
+
+                    <p className="small mb-0">
+                      {opinion.texto ? (
+                        opinion.texto
+                      ) : (
+                        <span className="text-secondary fst-italic">Sin descripción.</span>
+                      )}
+                    </p>
+                  </div>
+
+                  {/* Solo el personal (PERMISO.VER_DETALLE_OPINIONES). */}
+                  {conDetalle && opinion.qr && (
+                    <p className="small text-secondary border-top mt-3 pt-3 mb-0">
+                      <i className="fa-solid fa-qrcode me-2" />
+                      <code>{opinion.qr}</code> · ticket {opinion.ticket} ·{' '}
+                      {opinion.usuario ?? 'sin cuenta'}
+                      <span className="d-block mt-1">
+                        {productos.map((item) => `${item.cantidad}× ${item.producto}`).join(' · ')}
+                      </span>
+                    </p>
+                  )}
+
+                  <footer className="d-flex align-items-center justify-content-end gap-2 border-top mt-3 pt-2">
+                    <span className="small text-secondary" aria-live="polite">
+                      {total} me gusta
+                    </span>
+                    <button
+                      className={`btn btn-sm btn-link p-0 ${mio ? 'text-danger' : 'text-secondary'}`}
+                      onClick={() => alternarMeGusta(opinion, Boolean(mio))}
+                      disabled={!puedeDarMeGusta || pendiente === opinion.id}
+                      aria-pressed={Boolean(mio)}
+                      title={motivoSinMeGusta}
+                      aria-label={
+                        mio
+                          ? `Quitar tu me gusta a ${autor.nombre}`
+                          : `Me gusta la opinión de ${autor.nombre}`
+                      }
+                    >
+                      <i className={`fa-${mio ? 'solid' : 'regular'} fa-heart fs-5`} />
+                    </button>
+                  </footer>
+                </article>
               </div>
-            )}
-          </>
+            )
+          })}
+        </div>
+
+        {filtradas.length > VISIBLES_AL_INICIO && (
+          <div className="text-center mt-4">
+            <button className="btn btn-outline-primary" onClick={() => setVerTodas(!verTodas)}>
+              {verTodas ? 'Ver menos' : `Ver las ${filtradas.length} opiniones`}
+            </button>
+          </div>
+        )}
       </div>
     </section>
   )

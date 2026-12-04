@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 import { notificarCambio } from '../services/sincronizacion'
-import { vencimientoDe } from '../utils/jwt'
+import { emisionDe, vencimientoDe } from '../utils/jwt'
 
 // URL del backend SIN /api (.env: VITE_API_URL=http://localhost:3000)
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/+$/, '')
@@ -35,35 +35,59 @@ export function tiempoRestante() {
 // Peticiones que terminan casi juntas (al abrir una pantalla) comparten UNA renovación
 const AGRUPAR_RENOVACION_MS = 300
 
+// LECTURAS (GET): un token firmado hace menos de esto no se renueva. Así las recargas que
+// provoca una escritura y llegan tarde, la navegación seguida o las otras pestañas (comparten
+// el token) no piden un token tras otro. Las ESCRITURAS no miran esto: siempre renuevan.
+const RENOVAR_SI_TIENE_MAS_DE_MS = 60 * 1000
+
+/** ¿El token guardado se firmó hace poco? (sin fecha legible se considera que no) */
+function tokenReciente() {
+  const emitido = emisionDe(getToken())
+  return emitido !== null && Date.now() - emitido < RENOVAR_SI_TIENE_MAS_DE_MS
+}
+
 // Acciones que registra AuthContext: sesión vencida (401) y pedir un token nuevo
 let onUnauthorized = null
 let renovador = null
 let renovacionProgramada = null
 let renovacionEnCurso = null
+// Una escritura terminó y aún no hay token pedido después de ella
+let escrituraPendiente = false
 
 export const setUnauthorizedHandler = (handler) => { onUnauthorized = handler }
 export const setRenovador = (fn) => { renovador = fn }
 
 /**
- * RENOVACIÓN DEL TOKEN con cada petición al backend.
- * Toda petición que el backend atiende (crear, leer, actualizar o eliminar) es uso real del
- * sistema: después de ella se pide un token nuevo (GET /auth/renew-token), que vuelve a durar
- * 2 horas. Así la sesión vence 2 horas después de la ÚLTIMA petición.
- * - Las peticiones que terminan casi juntas comparten una sola renovación.
+ * RENOVACIÓN DEL TOKEN tras las peticiones al backend (GET /auth/renew-token, otras 2 horas).
+ * - ESCRITURAS (POST, PUT, PATCH, DELETE): siempre renuevan el token.
+ * - LECTURAS (GET): renuevan solo si el token tiene más de 1 minuto. Las lecturas que terminan
+ *   junto a una escritura (p. ej. recargar el muro tras un "me gusta") van en su misma renovación.
+ * - Las peticiones que terminan casi juntas (300 ms) comparten una sola renovación.
+ * - Si termina una escritura mientras una renovación está en camino, se pide otra al acabar
+ *   (esa renovación pudo salir antes de que la escritura terminara).
  * - Las rutas de /auth no disparan otra renovación (evita un bucle).
+ * La sesión vence ~2 h después de la última petición (como mucho 1 minuto antes).
  */
-function renovarTrasPeticion(url = '') {
+function renovarTrasPeticion(config = {}) {
   if (!getToken() || !renovador) return
-  if (String(url).includes('/auth/')) return
+  if (String(config.url ?? '').includes('/auth/')) return
+  if (String(config.method ?? 'get').toLowerCase() !== 'get') escrituraPendiente = true
+  programarRenovacion()
+}
+
+function programarRenovacion() {
   clearTimeout(renovacionProgramada)
   renovacionProgramada = setTimeout(() => {
     renovacionProgramada = null
-    // Una renovación que ya está en camino trae el token nuevo de estas peticiones
+    // Al terminar la renovación en curso se vuelve a mirar (por si quedó una escritura)
     if (!getToken() || !renovador || renovacionEnCurso) return
+    if (!escrituraPendiente && tokenReciente()) return
+    escrituraPendiente = false
     renovacionEnCurso = renovador()
       .catch(() => null)
       .finally(() => {
         renovacionEnCurso = null
+        if (escrituraPendiente) programarRenovacion()
       })
   }, AGRUPAR_RENOVACION_MS)
 }
@@ -85,7 +109,7 @@ apiClient.interceptors.response.use(
   (response) => {
     // Toda escritura se anuncia: las demás pantallas y pestañas recargan lo suyo
     if (response.config.method !== 'get') notificarCambio(response.config.url)
-    renovarTrasPeticion(response.config.url)
+    renovarTrasPeticion(response.config)
     return response
   },
   (error) => {
@@ -96,7 +120,7 @@ apiClient.interceptors.response.use(
       onUnauthorized?.()
     } else if (error.response) {
       // El backend atendió la petición aunque la rechazara (400, 403, 409…): también renueva
-      renovarTrasPeticion(error.config?.url)
+      renovarTrasPeticion(error.config)
     }
     // Las pantallas muestran `error.message`: que sea el `msg` del backend ("No alcanzan los
     // insumos…") y no el texto técnico de axios ("Request failed with status code 409").

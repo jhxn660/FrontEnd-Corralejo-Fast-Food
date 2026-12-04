@@ -100,11 +100,11 @@ export const puede = (rol, permiso) => permisosDe(rol).has(permiso)
 export const tieneNivel = (rol, minimo) => cadenaDe(rol).includes(minimo)
 
 export const TITULO_PANEL = {
-  [ROLES.OWNER]: 'Panel Owner',
-  [ROLES.ADMIN]: 'Panel de Control',
-  [ROLES.EMPLOYEE]: 'Panel Empleado',
-  [ROLES.CLIENT]: 'Panel Cliente',
-  [ROLES.VISITOR]: 'Panel Visitante',
+  [ROLES.OWNER]: 'Panel De Control',
+  [ROLES.ADMIN]: 'Panel De Control',
+  [ROLES.EMPLOYEE]: 'Panel De Control',
+  [ROLES.CLIENT]: 'Panel',
+  [ROLES.VISITOR]: 'Panel',
 }
 
 /** Roles con la estética translúcida del cliente (ver Layout). */

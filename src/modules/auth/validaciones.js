@@ -87,6 +87,22 @@ export const validarRegistro = ({ nombre, telefono, email, password, confirmacio
   confirmacion: validarConfirmacion(password, confirmacion),
 })
 
+/** «Olvidé mi contraseña»: solo el correo. */
+export const validarRecuperacion = ({ email }) => ({ email: validarEmail(email) })
+
+/** Nueva contraseña desde el enlace del correo. */
+export const validarRestablecimiento = ({ password, confirmacion }) => ({
+  password: validarPassword(password),
+  confirmacion: validarConfirmacion(password, confirmacion),
+})
+
+/** Cambio con sesión: la actual solo no vacía; la nueva cumple la política y difiere de la actual. */
+export const validarCambioPassword = ({ actual, nueva, confirmacion }) => ({
+  actual: actual ? null : 'Escribe tu contraseña actual.',
+  nueva: validarPassword(nueva) ?? (nueva === actual ? 'La nueva debe ser distinta de la actual.' : null),
+  confirmacion: validarConfirmacion(nueva, confirmacion),
+})
+
 export const hayErrores = (errores) => Object.values(errores).some(Boolean)
 
 /**

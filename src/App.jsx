@@ -15,7 +15,9 @@ import NoEncontrado from './components/layout/NoEncontrado'
 import RutaProtegida from './components/layout/RutaProtegida'
 import { Cargando } from './components/ui/Estado'
 import Login from './modules/auth/Login'
+import RecuperarPassword from './modules/auth/RecuperarPassword'
 import Register from './modules/auth/Register'
+import RestablecerPassword from './modules/auth/RestablecerPassword'
 
 const pantallaCargando = (
   <div className="min-vh-100 d-flex align-items-center justify-content-center">
@@ -56,6 +58,8 @@ export default function App() {
       <Routes>
         <Route path="/login" element={usuario ? <Navigate to={trasLogin} replace /> : <Login />} />
         <Route path="/registro" element={usuario ? <Navigate to={inicio} replace /> : <Register />} />
+        <Route path="/recuperar" element={usuario ? <Navigate to={inicio} replace /> : <RecuperarPassword />} />
+        <Route path="/restablecer/:token" element={<RestablecerPassword />} />
         <Route path="/" element={<Navigate to={inicio} replace />} />
 
         {/* Rutas sin sesión: sin RutaProtegida ni Layout (cada una trae su propio cascarón). */}

@@ -1,11 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 
 import { useAvisos } from '../../context/AvisosContext'
-import { useConfirmacion } from '../../hooks/useConfirmacion'
 import { usePeticion } from '../../hooks/usePeticion'
 import { useRecurso } from '../../hooks/useRecurso'
 import { fechaCorta } from '../../utils/format'
-import ConfirmarEliminacion from '../../components/ui/ConfirmarEliminacion'
 import EncabezadoPagina from '../../components/ui/EncabezadoPagina'
 import { Cargando, MensajeError, Vacio } from '../../components/ui/Estado'
 import Estrellas from '../../components/ui/Estrellas'
@@ -18,10 +16,11 @@ const porFecha = (a, b) => new Date(b.fecha) - new Date(a.fecha)
 
 /**
  * Moderación de Comentarios (administración): decide si cada comentario se ve en el muro
- * (PATCH /comments/:id/status) o lo elimina (DELETE /comments/:id).
+ * (PATCH /comments/:id/status). No se eliminan: aunque se oculten del muro, siguen
+ * contando para los indicadores.
  *
- * Solo se listan los comentarios con texto: una puntuación sin texto no tiene nada que
- * moderar, y cuenta en los indicadores desde que se registra.
+ * Se listan todos, también las valoraciones sin texto (solo estrellas). Ocultar uno solo lo
+ * retira del muro: sigue contando en los indicadores.
  */
 export default function ModeracionComentarios() {
   const cargar = useCallback(async () => (await moderacionApi.listarComentarios()).sort(porFecha), [])
@@ -33,7 +32,18 @@ export default function ModeracionComentarios() {
   const filtrados = useMemo(
     () =>
       comentarios.filter(
-        (comentario) => !texto || `${comentario.nombre ?? ''} ${comentario.texto}`.toLowerCase().includes(texto)
+        (comentario) =>
+          !texto ||
+          [
+            comentario.nombre,
+            comentario.texto,
+            comentario.qr,
+            comentario.ticket,
+            ...comentario.productos.map((item) => item.producto),
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(texto)
       ),
     [comentarios, texto]
   )
@@ -48,11 +58,6 @@ export default function ModeracionComentarios() {
     )
   )
 
-  // Los «me gusta» viven dentro del comentario, así que se van con él.
-  const eliminacion = useConfirmacion((comentario) => moderacionApi.eliminarComentario(comentario.id), {
-    alTerminar: recargar,
-  })
-
   const alternarVisible = async (comentario) => {
     const mostrar = comentario.visible !== true
     const { ok, error: fallo } = await visibilidad.ejecutar(comentario, mostrar)
@@ -62,10 +67,6 @@ export default function ModeracionComentarios() {
     }
     if (mostrar) avisos.exito('Comentario visible', 'Ya aparece en el muro del Establecimiento.')
     else avisos.error('Comentario oculto', 'Dejó de verse en el muro.')
-  }
-
-  const eliminar = async () => {
-    if (await eliminacion.confirmar()) avisos.error('Comentario eliminado', 'Se borró del muro.')
   }
 
   const visibles = comentarios.filter((comentario) => comentario.visible === true).length
@@ -93,7 +94,7 @@ export default function ModeracionComentarios() {
           <input
             className="form-control ms-auto"
             style={{ maxWidth: '22rem' }}
-            placeholder="Buscar por nombre o contenido…"
+            placeholder="Buscar por nombre, contenido, QR, ticket o producto…"
             aria-label="Buscar comentarios"
             value={busqueda}
             onChange={(evento) => setBusqueda(evento.target.value)}
@@ -105,7 +106,7 @@ export default function ModeracionComentarios() {
 
       <div className="card border-0 shadow-sm">
         {filtrados.length === 0 && !cargando && (
-          <Vacio texto="Todavía no hay comentarios de clientes." icono="fa-comments" />
+          <Vacio texto="Todavía no hay comentarios ni valoraciones de clientes." icono="fa-comments" />
         )}
         <ul className="list-group list-group-flush">
           {filtrados.map((comentario) => {
@@ -129,10 +130,23 @@ export default function ModeracionComentarios() {
                         <i className="fa-solid fa-qrcode me-1" />
                         <code>{comentario.qr}</code>
                         {comentario.ticket && ` · ticket ${comentario.ticket}`}
+                        {!comentario.usuario && ' · sin cuenta'}
                       </>
                     )}
                   </small>
-                  <p className="small mb-0">{comentario.texto}</p>
+                  {comentario.productos.length > 0 && (
+                    <ul className="list-unstyled small text-secondary mb-1">
+                      {comentario.productos.map(({ producto, cantidad }, indice) => (
+                        <li key={`${producto}-${indice}`}>
+                          <i className="fa-solid fa-utensils me-1" />
+                          {cantidad}× {producto}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="small mb-0">
+                    {comentario.texto || <span className="text-secondary fst-italic">Sin descripción.</span>}
+                  </p>
                 </div>
 
                 <div className="form-check form-switch mb-0 flex-shrink-0">
@@ -149,31 +163,11 @@ export default function ModeracionComentarios() {
                     {visible ? 'Visible en el muro' : 'Oculto'}
                   </label>
                 </div>
-
-                <button
-                  className="btn btn-sm btn-outline-danger flex-shrink-0"
-                  onClick={() => eliminacion.pedir(comentario)}
-                  aria-label="Eliminar comentario"
-                >
-                  <i className="fa-solid fa-trash-can" />
-                </button>
               </li>
             )
           })}
         </ul>
       </div>
-
-      {eliminacion.objetivo && (
-        <ConfirmarEliminacion
-          entidad="el comentario de"
-          nombre={nombrePublico(eliminacion.objetivo.nombre)}
-          consecuencias={['Desaparece del muro y no se puede recuperar. Para retirarlo sin borrarlo, ocúltalo.']}
-          enviando={eliminacion.enviando}
-          error={eliminacion.error}
-          onConfirmar={eliminar}
-          onCancelar={eliminacion.cancelar}
-        />
-      )}
     </>
   )
 }
