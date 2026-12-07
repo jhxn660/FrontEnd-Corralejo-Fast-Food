@@ -28,11 +28,19 @@ export function useMenu({ editable = false } = {}) {
   const abortoActual = useRef(null)
   const cargaVisible = useRef(false)
 
-  // `silencioso`: refresco de sincronización (otro rol cambió la carta), sin spinner. No
-  // interrumpe una carga visible en curso (si no, el spinner no se apagaba tras guardar).
+  /**
+   * Pide la carta al backend. Tres modos:
+   * - 'visible':      primera carga o botón "Actualizar". Muestra el spinner.
+   * - 'sincronizar':  otro rol o pestaña cambió la carta. Sin spinner ni error en pantalla, y
+   *                   no interrumpe una carga visible en curso (si no, el spinner no se apagaba).
+   * - 'trasEscribir': después de guardar (activar/desactivar un plato, editarlo…). SIN spinner:
+   *                   la lista sigue en pantalla mientras llegan los datos nuevos. Con el spinner
+   *                   la lista desaparecía, la página se encogía y el scroll volvía al principio.
+   */
   const pedir = useCallback(
-    async ({ silencioso }) => {
-      if (silencioso && cargaVisible.current) return
+    async ({ modo }) => {
+      const silencioso = modo !== 'visible'
+      if (modo === 'sincronizar' && cargaVisible.current) return
 
       // Una recarga cancela la anterior: sin esto, dos recargas seguidas pueden
       // resolverse en orden inverso y dejar en pantalla la respuesta vieja.
@@ -52,7 +60,8 @@ export function useMenu({ editable = false } = {}) {
         })
         setCategorias(datos)
       } catch (err) {
-        if (err?.name !== 'AbortError' && !silencioso) setError(err)
+        // Tras escribir sí se avisa: el cambio se guardó, pero la carta en pantalla puede estar vieja
+        if (err?.name !== 'AbortError' && modo !== 'sincronizar') setError(err)
       } finally {
         if (abortoActual.current === controlador && !silencioso) {
           cargaVisible.current = false
@@ -63,8 +72,9 @@ export function useMenu({ editable = false } = {}) {
     [editable]
   )
 
-  const cargar = useCallback(() => pedir({ silencioso: false }), [pedir])
-  const refrescar = useCallback(() => pedir({ silencioso: true }), [pedir])
+  const cargar = useCallback(() => pedir({ modo: 'visible' }), [pedir])
+  const refrescar = useCallback(() => pedir({ modo: 'sincronizar' }), [pedir])
+  const recargarSinSpinner = useCallback(() => pedir({ modo: 'trasEscribir' }), [pedir])
 
   useEffect(() => {
     cargar()
@@ -99,13 +109,14 @@ export function useMenu({ editable = false } = {}) {
 
   // Tras cada escritura se recarga el recurso completo: es más lento que
   // parchear el array local, pero nunca queda inconsistente con la API.
+  // Se recarga sin spinner para que la página se quede donde estaba.
   const trasEscribir = useCallback(
     async (promesa) => {
       const datos = await promesa
-      await cargar()
+      await recargarSinSpinner()
       return datos
     },
-    [cargar]
+    [recargarSinSpinner]
   )
 
   const guardar = usePeticion(
@@ -147,6 +158,8 @@ export function useMenu({ editable = false } = {}) {
     cargando,
     error: error ?? guardar.error ?? eliminar.error ?? alternarEstado.error,
     recargar: cargar,
+    // Para quien escribe por su cuenta (p. ej. los combos en Menu.jsx): recarga sin spinner
+    recargarSinSpinner,
     busqueda,
     setBusqueda,
     orden,

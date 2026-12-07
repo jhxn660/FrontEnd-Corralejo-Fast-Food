@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import Modal from '../../components/ui/Modal'
 
-import { LARGO_MAXIMO_TEXTO, ayudaDe, colorDe, hayFallos, iconoDe, validarPqrs } from './esquema'
+import { LARGO_MAXIMO_ASUNTO, LARGO_MAXIMO_TEXTO, ayudaDe, colorDe, hayFallos, iconoDe, validarPqrs } from './esquema'
 
 const ID_FORMULARIO = 'formulario-pqrs'
 
@@ -35,6 +35,7 @@ export default function FormularioPqrs({ pqrs, enviando, onGuardar, onCerrar }) 
   }
 
   const restantes = LARGO_MAXIMO_TEXTO - (valores.texto?.length ?? 0)
+  const restantesAsunto = LARGO_MAXIMO_ASUNTO - (valores.asunto?.length ?? 0)
 
   return (
     <Modal
@@ -88,14 +89,18 @@ export default function FormularioPqrs({ pqrs, enviando, onGuardar, onCerrar }) 
             value={valores.asunto}
             onChange={(evento) => cambiar({ asunto: evento.target.value })}
             placeholder="Resume en una línea de qué se trata"
-            maxLength={120}
+            maxLength={LARGO_MAXIMO_ASUNTO}
             aria-invalid={Boolean(errores.asunto)}
-            aria-describedby={errores.asunto ? 'pqrs-asunto-error' : undefined}
+            aria-describedby={errores.asunto ? 'pqrs-asunto-error' : 'pqrs-asunto-ayuda'}
             disabled={enviando}
           />
-          {errores.asunto && (
+          {errores.asunto ? (
             <div className="invalid-feedback d-block" id="pqrs-asunto-error" role="alert">
               {errores.asunto}
+            </div>
+          ) : (
+            <div className="form-text" id="pqrs-asunto-ayuda">
+              {restantesAsunto} caracteres disponibles.
             </div>
           )}
         </div>

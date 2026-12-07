@@ -56,6 +56,10 @@ export const pqrsVacia = (tipo = 'Petición') => ({
   estado: 'Pendiente',
 })
 
+// El asunto es el "nombre" de la PQRS en las listas: una línea corta, no el texto completo.
+const LARGO_MINIMO_ASUNTO = 5
+export const LARGO_MAXIMO_ASUNTO = 80
+
 const LARGO_MINIMO_TEXTO = 15
 export const LARGO_MAXIMO_TEXTO = 1000
 
@@ -69,7 +73,11 @@ export const validarPqrs = (valores) => {
   const texto = valores.texto?.trim() ?? ''
 
   if (!asunto) fallos.asunto = 'Escribe un asunto breve.'
-  else if (asunto.length < 5) fallos.asunto = 'Al menos 5 caracteres.'
+  else if (asunto.length < LARGO_MINIMO_ASUNTO) fallos.asunto = `Al menos ${LARGO_MINIMO_ASUNTO} caracteres.`
+  // El input ya corta en el máximo; esto cubre un texto pegado que llegue por otra vía
+  else if (asunto.length > LARGO_MAXIMO_ASUNTO) {
+    fallos.asunto = `Máximo ${LARGO_MAXIMO_ASUNTO} caracteres: los detalles van en la descripción.`
+  }
 
   if (!texto) fallos.texto = 'Cuéntanos los detalles.'
   else if (texto.length < LARGO_MINIMO_TEXTO) {

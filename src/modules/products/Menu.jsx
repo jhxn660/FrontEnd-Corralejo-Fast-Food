@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 
 import { useAvisos } from '../../context/AvisosContext'
 import { useConfirmacion } from '../../hooks/useConfirmacion'
+import { useConservarScroll } from '../../hooks/useConservarScroll'
 import { usePeticion } from '../../hooks/usePeticion'
 import { moneda } from '../../utils/format'
 import ConfirmarEliminacion from '../../components/ui/ConfirmarEliminacion'
@@ -56,6 +57,7 @@ export default function Menu({ editable = false, vitrina = false }) {
     cargando,
     error,
     recargar,
+    recargarSinSpinner,
     busqueda,
     setBusqueda,
     orden,
@@ -65,6 +67,9 @@ export default function Menu({ editable = false, vitrina = false }) {
     alternarEstado,
     escribiendo,
   } = useMenu({ editable })
+
+  // Al recargar la página (F5) se vuelve a la misma altura de la carta
+  useConservarScroll(`menu-${encabezadoDe({ editable, vitrina }).titulo}`, !cargando)
 
   const avisos = useAvisos()
   const [formulario, setFormulario] = useState(null) // { modo, categoria }
@@ -76,9 +81,9 @@ export default function Menu({ editable = false, vitrina = false }) {
     useCallback(
       async (valores) => {
         await menuApi.guardarCombo(valores)
-        await recargar()
+        await recargarSinSpinner()
       },
-      [recargar]
+      [recargarSinSpinner]
     )
   )
 
